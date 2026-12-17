@@ -48,26 +48,44 @@ jobs:
         with:
           path: |
             ~/.ccache
-            ${{ github.workspace }}/../openwrt-25.12/dl
+            ${{ github.workspace }}/openwrt-src/dl
           key: openwrt-25.12-x86-64-${{ github.sha }}
           restore-keys: |
             openwrt-25.12-x86-64-
 
       - name: Run build script
-        # JOBS=4 匹配 runner 核数；SRC_DIR 放在 workspace 同级，避免被 checkout 覆盖
+        # JOBS=4 匹配 runner 核数。
+        # SRC_DIR 必须放在 github.workspace 内部：upload-artifact 不接受带 ".." 的相对路径，
+        # 上一版放在 ../openwrt-25.12 导致编译成功但产物无法上传（Run #1 的失败原因）。
         run: |
-          export SRC_DIR="${{ github.workspace }}/../openwrt-25.12"
+          export SRC_DIR="${{ github.workspace }}/openwrt-src"
           export JOBS=4
           chmod +x build.sh verify.sh
           ./build.sh
+
+      - name: Stage firmware for upload
+        # 先把产物复制到仓库内的固定目录，再上传——路径干净，不带任何 ".."
+        run: |
+          mkdir -p artifacts
+          cp openwrt-src/bin/targets/x86/64/*combined-efi.img.gz artifacts/
+          cp openwrt-src/bin/targets/x86/64/sha256sums artifacts/
+          ls -lh artifacts/
 
       - name: Upload firmware artifact
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: openwrt-25.12.6-x86-64-combined-efi
-          path: |
-            ${{ github.workspace }}/../openwrt-25.12/bin/targets/x86/64/*combined-efi.img.gz
-            ${{ github.workspace }}/../openwrt-25.12/bin/targets/x86/64/sha256sums
+          path: artifacts/
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build log on failure
+        # 编译失败时把日志带出来，方便排查；默认步骤失败时产物直接丢弃，看不到原因
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-on-failure
+          path: openwrt-src/logs/
+          if-no-files-found: ignore
           retention-days: 14

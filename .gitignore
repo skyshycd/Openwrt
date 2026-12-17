@@ -1,5 +1,7 @@
 # 构建产物（几个 GB，绝不能推到 GitHub）
 openwrt-25.12/
+openwrt-src/
+artifacts/
 bin/
 build_dir/
 staging_dir/
