@@ -1,0 +1,28 @@
+# SQM 配置：PPPoE 拨号，千兆下行 / 50M 上行
+#
+# 设计原则（简化版）：
+#   1) 只做上行 shaping（upload），下行不 shaping
+#      —— 千兆下行用 CAKE 会吃满 N5100 的 CPU，且家庭下行几乎打不满
+#   2) 不做 DSCP 端口标记
+#      —— BT 客户端多、端口不固定，靠 CAKE 的 host fairness 自动公平调度即可
+#   3) overhead 8 = PPPoE 头 6 + PPP 协议 2（以太网 14 由 linklayer ethernet 计入）
+#   4) MTU 1492（PPPoE 标准值）
+#   5) squash_dscp 1 —— 洗掉上游残留的 DSCP，避免被乱标记影响分类
+
+config queue 'wan'
+	option enabled '1'
+	option interface 'wan'
+	option download '0'
+	option upload '45000'
+	option qdisc 'cake'
+	option script 'piece_of_cake.qos'
+	option qdisc_advanced '1'
+	option squash_dscp '1'
+	option squash_ingress '1'
+	option ingress_ecn 'ECN'
+	option egress_ecn 'ECN'
+	option linklayer 'ethernet'
+	option overhead '8'
+	option mtu '1492'
+	option debug_logging '0'
+	option verbosity '5'

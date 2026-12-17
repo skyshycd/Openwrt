@@ -1,0 +1,26 @@
+# 构建产物（几个 GB，绝不能推到 GitHub）
+openwrt-25.12/
+bin/
+build_dir/
+staging_dir/
+tmp/
+dl/
+feeds/
+*.img
+*.img.gz
+*.bin
+*.apk
+*.ipk
+
+# 编译临时文件
+.config
+.config.old
+*.o
+*.swp
+*~
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

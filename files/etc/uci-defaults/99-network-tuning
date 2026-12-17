@@ -1,0 +1,27 @@
+#!/bin/sh
+# 首次启动执行一次，执行后 OpenWrt 自动删除本文件（保证幂等）
+# 作用：应用 sysctl、启用 SQM 与 irqbalance
+
+# 1. 应用内核网络参数
+[ -f /etc/sysctl.d/99-network.conf ] && sysctl -p /etc/sysctl.d/99-network.conf >/dev/null 2>&1
+
+# 2. 启用 SQM（配置已在 /etc/config/sqm）
+if [ -x /etc/init.d/sqm ]; then
+	/etc/init.d/sqm enable
+	/etc/init.d/sqm restart
+fi
+
+# 3. 启用 irqbalance（多网口中断均衡）
+if [ -x /etc/init.d/irqbalance ]; then
+	/etc/init.d/irqbalance enable
+	/etc/init.d/irqbalance start
+fi
+
+# 4. 关闭 IPv6 代理（保留 v6 直连，避免 OpenClash 分流异常）
+#    注意：这一步只关代理，不关 v6 本身
+if [ -f /etc/config/openclash ]; then
+	uci -q set openclash.@openclash[0].ipv6_enable='0'
+	uci -q commit openclash
+fi
+
+exit 0

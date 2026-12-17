@@ -1,0 +1,33 @@
+#!/bin/sh
+# 首次启动：按实际物理网卡名修正 LAN/WAN 绑定
+# 背景：不同固件对 x86 网卡的命名不同（eth0/eth1 或 enp3s0/enp4s0），
+#       预置配置里的 eth0/eth1 可能与实际不符，导致失联。
+#
+# 规则：第一个物理网卡 = LAN，第二个 = WAN
+#      （软路由常见接法；若你的接线相反，刷完在 LuCI 里对调即可）
+
+devs=""
+for d in /sys/class/net/*; do
+	n=$(basename "$d")
+	case "$n" in
+		lo|br-*|ppp*|wlan*|tailscale*|docker*|veth*|tun*|tap*|sit*) continue ;;
+	esac
+	# 只认有物理设备的网卡，排除虚拟接口
+	[ -e "$d/device" ] && devs="$devs $n"
+done
+
+set -- $devs
+
+if [ -n "$1" ]; then
+	uci -q set network.@device[0].ports="$1"
+	echo "LAN 绑定到 $1"
+fi
+
+if [ -n "$2" ]; then
+	uci -q set network.wan.device="$2"
+	# 注意：wan6 的 device 保持 '@wan'（跟随 PPPoE 链路），这里不能改
+	echo "WAN 绑定到 $2"
+fi
+
+uci -q commit network
+exit 0

@@ -1,0 +1,15 @@
+#!/bin/sh
+# 开机执行（放在 files/etc/rc.local，构建时作为固件默认 rc.local）
+# 作用：CPU 锁 performance，减少频率切换带来的网络延迟抖动
+
+# N5100 是 Jasper Lake，性能足够；锁 performance 可降低 p99 延迟
+for gov in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+  [ -w "$gov" ] && echo performance > "$gov" 2>/dev/null
+done
+
+# 若散热受限，可改用 schedutil（权衡：略增延迟抖动，换取更低温度）
+# for gov in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+#   [ -w "$gov" ] && echo schedutil > "$gov" 2>/dev/null
+# done
+
+exit 0

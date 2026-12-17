@@ -1,0 +1,47 @@
+# OpenWrt 默认网络配置（编译期预置，刷完即生效）
+# 目的：把默认 192.168.1.0/24 改成你习惯的 192.168.2.0/24
+#
+# ⚠️ PPPoE 账号密码不能写进固件（固件可分发、可被逆向），首次启动后在 LuCI 填写
+# ⚠️ 网卡名 eth0/eth1 是占位，首次启动由 98-network-init 按实际网卡自动修正
+
+config interface 'loopback'
+	option device 'lo'
+	option proto 'static'
+	option ipaddr '127.0.0.1'
+	option netmask '255.0.0.0'
+
+config globals 'globals'
+	option packet_steering '1'
+
+# LAN：桥接 eth0，网段 192.168.2.0/24
+config device
+	option name 'br-lan'
+	option type 'bridge'
+	list ports 'eth0'
+
+config interface 'lan'
+	option device 'br-lan'
+	option proto 'static'
+	option ipaddr '192.168.2.1'
+	option netmask '255.255.255.0'
+	option ip6assign '60'
+
+# WAN：PPPoE 拨号（账号密码留空，刷完在 LuCI 填）
+config interface 'wan'
+	option device 'eth1'
+	option proto 'pppoe'
+	option username ''
+	option password ''
+	option ipv6 '1'
+	option peerdns '1'
+
+# WAN6：DHCPv6-PD 请求 /60 前缀
+# ⚠️ device 必须是 '@wan'（跟随 PPPoE 链路），不能写裸网口 eth1。
+#    裸网口上没有 PPP 会话，发不出 DHCPv6，/60 前缀永远拿不到。
+#    写法与 OpenWrt 官方 config_generate 对 PPPoE 的生成结果一致。
+config interface 'wan6'
+	option device '@wan'
+	option proto 'dhcpv6'
+	option reqaddress 'try'
+	option reqprefix '60'
+	option peerdns '1'
